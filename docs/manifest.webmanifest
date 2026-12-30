@@ -1,0 +1,25 @@
+{
+  "name": "HX Design Pack",
+  "short_name": "HX Pack",
+  "description": "Shell & Tube Heat Exchanger Design & Automated 58-Line TEMA Specification Sheet Generator by Kaleem Ahmad (PhD).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#091e3a",
+  "theme_color": "#091e3a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

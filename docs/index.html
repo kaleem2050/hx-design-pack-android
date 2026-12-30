@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#091e3a">
+  <meta name="description" content="HX Design Pack — Interactive Shell &amp; Tube Heat Exchanger Design, Live 2D/3D Assembly, and Automated 58-Line TEMA Specification Sheet Generator by Kaleem Ahmad (PhD).">
+  <meta property="og:title" content="HX Design Pack — Heat Exchanger Designer &amp; TEMA Datasheet">
+  <meta property="og:description" content="Thermal-hydraulic Kern &amp; Dittus-Boelter sizing, ASME UG-27 wall check, Three.js 3D cutaway model, and automated 58-line TEMA specification sheet.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="icons/icon-512.png">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>HX Design Pack — Shell &amp; Tube Designer &amp; Automated TEMA Datasheet</title>
+
+  <!-- 100% Local Self-Hosted Fonts & Libraries (Fast, Offline-Ready, Zero Tracking) -->
+  <link rel="stylesheet" href="vendor/fonts/ibm-plex.css">
+  <link rel="stylesheet" href="styles.css">
+
+  <script src="bridge.js"></script>
+  <script src="vendor/chartjs/chart.umd.min.js" defer></script>
+  <script src="vendor/three/three.min.js" defer></script>
+  <script src="vendor/lucide/lucide.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="web-shell.js" defer></script>
+</head>
+<body>
+  <input type="file" id="inp-project-upload" accept=".json,application/json" style="display:none;" aria-hidden="true">
+
+  <!-- Sticky Responsive Web Top App Bar -->
+  <header class="web-topbar no-print">
+    <div class="web-topbar-inner">
+      <a class="web-brand" href="#calculator" onclick="webSelectTab('calculator'); return false;">
+        <img src="icons/icon-192.png" alt="HX Design Pack Logo" width="34" height="34">
+        <div class="web-brand-text">
+          <div class="web-brand-title">HX Design Pack</div>
+          <div class="web-brand-sub">
+            <span class="web-status-dot" id="web-status-dot"></span>
+            <span id="web-status-text">TEMA AES · Class R · METRIC</span>
+          </div>
+        </div>
+      </a>
+
+      <div class="web-topbar-actions">
+        <button type="button" class="web-pill-btn" id="web-unit-pill" onclick="window.hxApp && window.hxApp.cycleUnitSystem()" title="Cycle Units: METRIC / SI / US">METRIC</button>
+        <button type="button" class="web-icon-btn" id="web-theme-btn" onclick="webToggleTheme()" title="Toggle Dark Mode" aria-label="Toggle Dark Mode"></button>
+        <button type="button" class="web-icon-btn" onclick="webShareAppLink()" title="Share Web App Link" aria-label="Share Web App Link">
+          <i data-lucide="share-2" aria-hidden="true"></i>
+        </button>
+        <a class="web-pill-btn web-apk-link" href="https://github.com/kaleem2050/hx-design-pack-android/releases/download/v1.0.0/HXDesignPack-v1.0.0-release.apk" title="Download Optional Android APK" rel="noopener">
+          <i data-lucide="smartphone" aria-hidden="true"></i>
+          <span class="apk-label">APK</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop / Tablet Horizontal Navigation Tabs -->
+  <nav class="web-desktop-nav no-print" aria-label="Application sections">
+    <div class="web-desktop-nav-inner">
+      <button type="button" class="web-nav-tab is-active" data-web-tab="calculator" onclick="webSelectTab('calculator')"><i data-lucide="calculator" aria-hidden="true"></i> Calc &amp; Design</button>
+      <button type="button" class="web-nav-tab" data-web-tab="results" onclick="webSelectTab('results')"><i data-lucide="bar-chart-3" aria-hidden="true"></i> Results &amp; Charts</button>
+      <button type="button" class="web-nav-tab" data-web-tab="visualization" onclick="webSelectTab('visualization')"><i data-lucide="box" aria-hidden="true"></i> 2D / 3D Model</button>
+      <button type="button" class="web-nav-tab" data-web-tab="datasheet" onclick="webSelectTab('datasheet')"><i data-lucide="file-spreadsheet" aria-hidden="true"></i> TEMA Datasheet</button>
+      <button type="button" class="web-nav-tab" data-web-tab="standards" onclick="webSelectTab('standards')"><i data-lucide="book-open" aria-hidden="true"></i> Reference</button>
+      <button type="button" class="web-nav-tab" data-web-tab="all" onclick="webSelectTab('all')"><i data-lucide="layout-grid" aria-hidden="true"></i> Full Workbench</button>
+    </div>
+  </nav>
+
+  <main class="page-grid">
+
+    <!-- SECTION 1: OVERVIEW HERO, QUICK PRESETS, BANNER & KPI STRIP -->
+    <section id="section-overview" class="module-section" aria-label="Design Summary Dashboard">
+      <div class="hero-card no-print">
+        <div class="hero-kicker">TEMA 10th Edition &middot; ASME BPVC Sec. VIII Div. 1 &middot; Kern Preliminary Rating</div>
+        <h1 class="hero-title"><strong>HX Design Pack</strong> &mdash; Shell &amp; Tube Designer &amp; TEMA Datasheet</h1>
+        <p class="hero-sub">Synchronized thermal-hydraulic sizing, ASME UG-27 wall check, auto-fit tube count, live 2D/3D assembly, and automated 58-line TEMA specification sheet &mdash; 100% offline-ready.</p>
+        <div class="hero-meta-row">
+          <span>Active Unit: <strong id="hero-unit-label">E-101 Process Water Cooler</strong></span>
+          <span>Prepared by: <strong>Kaleem Ahmad (PhD)</strong></span>
+        </div>
+      </div>
+
+      <div class="quick-controls-card no-print">
+        <div class="field">
+          <label for="preset-select">Load Design Case</label>
+          <select id="preset-select" onchange="loadPreset(this.value)">
+            <option value="water_cooler">Water–Water Process Cooler (AES)</option>
+            <option value="hydrocarbon_cond">Light Hydrocarbon Cooler (BEM)</option>
+            <option value="crude_preheat">Crude Oil Preheater (AEU)</option>
+            <option value="blank">Clear to Blank / TBD Check</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="unit-system">Output Display Units</label>
+          <select id="unit-system" onchange="onUnitSystemChange(this.value)">
+            <option value="metric_tema">TEMA Metric (&deg;C, kg/h, kPa, kcal)</option>
+            <option value="si">SI Strict (&deg;C, kg/s, kPa, W)</option>
+            <option value="us">US Customary (&deg;F, lb/h, psi, BTU)</option>
+          </select>
+        </div>
+        <div class="quick-btn-row">
+          <button type="button" class="btn btn-cyan btn-sm" onclick="switchTab('datasheet')"><i data-lucide="file-spreadsheet" aria-hidden="true"></i> TEMA</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="triggerProjectUpload()"><i data-lucide="folder-open" aria-hidden="true"></i> Import</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportProjectJson()"><i data-lucide="save" aria-hidden="true"></i> Export</button>
+          <button type="button" class="btn btn-outline btn-sm" id="reset-btn" onclick="handleReset(this)">Reset Defaults</button>
+        </div>
+      </div>
+
+      <div id="validation-banner" class="notice-strip is-ok">
+        <div id="validation-banner-text">All primary thermal inputs present. Preliminary Kern &amp; ASME UG-27 calculations synchronized.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;" id="status-tags-row">
+          <span class="tag tag-cyan" id="tag-tema-type">TEMA: AES</span>
+          <span class="tag tag-pass" id="tag-compliance">PRELIMINARY CHECKS OK</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-tile key-tile">
+          <span class="label">Heat Exchanged (Duty)</span>
+          <span class="kpi-value" id="kpi-duty">—</span>
+          <span class="kpi-sub" id="kpi-duty-sub">MW &middot; Energy balance check</span>
+        </div>
+        <div class="kpi-tile cyan-tile">
+          <span class="label">Corrected MTD (F<sub>T</sub> &times; LMTD)</span>
+          <span class="kpi-value" id="kpi-mtd">—</span>
+          <span class="kpi-sub" id="kpi-mtd-sub">LMTD &amp; F<sub>T</sub> factor</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Overall U<sub>dirty</sub></span>
+          <span class="kpi-value" id="kpi-u">—</span>
+          <span class="kpi-sub" id="kpi-u-sub">kcal/(h&middot;m&sup2;&middot;&deg;C)</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Eff. Area / Req. Area</span>
+          <span class="kpi-value" id="kpi-area">—</span>
+          <span class="kpi-sub" id="kpi-area-sub">Overdesign margin %</span>
+        </div>
+        <div class="kpi-tile">
+          <span class="label">Calc. &Delta;P (Shell / Tube)</span>
+          <span class="kpi-value" id="kpi-dp">—</span>
+          <span class="kpi-sub" id="kpi-dp-sub">Allowable vs. calculated</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 & 3: ENGINEERING CALCULATOR + RESULTS DASHBOARD -->
+    <section id="section-calculator" class="module-section" aria-label="Engineering Design Calculator and Results">
+      <div class="section-head">
+        <h2><strong>Engineering Design</strong> Calculator &amp; Results</h2>
+        <span class="label" id="calc-tema-badge">AES &middot; Class R</span>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- INPUTS PANE -->
+        <div id="calc-inputs-pane">
+          <div class="calc-group">
+            <div class="calc-group-title">
+              <span>1. TEMA Nomenclature &amp; Shell Geometry</span>
+            </div>
+            <div class="calc-group-body">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="in-front-head">Front Head (TEMA Sec. 1)</label>
+                  <select id="in-front-head" onchange="onInputChanged()">
+                    <option value="A">A &mdash; Channel &amp; Removable Cover</option>
+                    <option value="B">B &mdash; Bonnet (Integral Cover)</option>
+                    <option value="C">C &mdash; Channel Integral w/ Tubesheet &amp; Removable Cover</option>
+                    <option value="N">N &mdash; Channel Integral w/ Tubesheet &amp; Shell</option>
+                    <option value="D">D &mdash; Special High Pressure Closure</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="in-shell-type">Shell Type (TEMA Sec. 1)</label>
+                  <select id="in-shell-type" onchange="onInputChanged()">
+                    <option value="E">E &mdash; One-Pass Shell</option>
+                    <option value="F">F &mdash; Two-Pass Shell w/ Long. Baffle</option>
+                    <option value="G">G &mdash; Split Flow</option>
+                    <option value="H">H &mdash; Double Split Flow</option>
+                    <option value="J">J &mdash; Divided Flow</option>
+                    <option value="K">K &mdash; Kettle Type Reboiler</option>
+                    <option value="X">X &mdash; Cross Flow</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="in-rear-head">Rear Head (TEMA Sec. 1)</label>
+                  <select id="in-rear-head" onchange="onInputChanged()">
+                    <option value="S">S &mdash; Floating Head w/ Backing Device</option>
+                    <option value="T">T &mdash; Pull-Through Floating Head</option>
+                    <option value="U">U &mdash; U-Tube Bundle</option>
+                    <option value="M">M &mdash; Fixed Tubesheet (Like B Bonnet)</option>
+                    <option value="L">L &mdash; Fixed Tubesheet (Like A Channel)</option>
+                    <option value="N">N &mdash; Fixed Tubesheet (Like N Channel)</option>
+                    <option value="P">P &mdash; Outside Packed Floating Head</option>
+                    <option value="W">W &mdash; Externally Sealed Floating Tubesheet</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="in-tema-class">TEMA Class</label>
+                  <select id="in-tema-class" onchange="onInputChanged()">
+                    <option value="R">Class R (Severe / Refinery)</option>
+                    <option value="C">Class C (General Commercial)</option>
+                    <option value="B">Class B (Chemical Process)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="in-orientation">Orientation</label>
+                  <select id="in-orientation" onchange="onInputChanged()">
+                    <option value="Horizontal">Horizontal</option>
+                    <option value="Vertical">Vertical</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="in-shells-series">Shells in Series / Parallel</label>
+                  <select id="in-shells-series" onchange="onInputChanged()">
+                    <option value="1-series">1 Shell (Series)</option>
+                    <option value="2-series">2 Shells in Series</option>
+                    <option value="2-parallel">2 Shells in Parallel</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-group">
+            <div class="calc-group-title">
+              <span>2. Process Fluid Streams</span>
+              <label style="font-size:0.74rem;font-weight:500;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+                <input type="checkbox" id="in-auto-balance" onchange="onInputChanged()" style="width:18px;height:18px;min-height:18px;">
+                Auto-solve Tube T<sub>out</sub> from Shell Q
+              </label>
+            </div>
+            <div class="calc-group-body">
+              <div class="stream-grid">
+                <div class="stream-col shell-col">
+                  <h4>Shell Side Stream (Hot / Process)</h4>
+                  <div class="form-grid">
+                    <div class="field"><label for="in-s-name">Fluid Name</label><input type="text" id="in-s-name" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-flow">Mass Flow (kg/h)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-flow" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-tin">Temp In (&deg;C)</label><input type="number" step="any" inputmode="decimal" id="in-s-tin" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-tout">Temp Out (&deg;C)</label><input type="number" step="any" inputmode="decimal" id="in-s-tout" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-rho">Density (kg/m&sup3;)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-rho" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-mu">Viscosity (cP)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-mu" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-cp">Spec. Heat (kcal/kg&middot;&deg;C)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-cp" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-k">Cond. k (kcal/h&middot;m&middot;&deg;C)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-k" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-p">Oper. Press. (kPa abs)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-p" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-dpallow">Allowable &Delta;P (kPa)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-s-dpallow" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-s-rf">Fouling R<sub>f</sub></label><input type="number" step="0.00001" min="0" inputmode="decimal" id="in-s-rf" oninput="onInputChanged()"></div>
+                  </div>
+                </div>
+
+                <div class="stream-col">
+                  <h4>Tube Side Stream (Cold / Utility)</h4>
+                  <div class="form-grid">
+                    <div class="field"><label for="in-t-name">Fluid Name</label><input type="text" id="in-t-name" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-flow">Mass Flow (kg/h)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-flow" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-tin">Temp In (&deg;C)</label><input type="number" step="any" inputmode="decimal" id="in-t-tin" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-tout">Temp Out (&deg;C)</label><input type="number" step="any" inputmode="decimal" id="in-t-tout" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-rho">Density (kg/m&sup3;)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-rho" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-mu">Viscosity (cP)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-mu" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-cp">Spec. Heat (kcal/kg&middot;&deg;C)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-cp" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-k">Cond. k (kcal/h&middot;m&middot;&deg;C)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-k" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-p">Oper. Press. (kPa abs)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-p" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-dpallow">Allowable &Delta;P (kPa)</label><input type="number" step="any" min="0" inputmode="decimal" id="in-t-dpallow" oninput="onInputChanged()"></div>
+                    <div class="field"><label for="in-t-rf">Fouling R<sub>f</sub></label><input type="number" step="0.00001" min="0" inputmode="decimal" id="in-t-rf" oninput="onInputChanged()"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc-group" style="margin-bottom:0;">
+            <div class="calc-group-title">
+              <span>3. Tube Bundle, Baffles &amp; Mechanical</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="autoEstimateTubeCount()">Auto-Fit Tube Count N<sub>t</sub></button>
+            </div>
+            <div class="calc-group-body">
+              <div class="form-grid">
+                <div class="field"><label for="in-shell-id">Shell ID (mm)</label><input type="number" step="1" min="100" max="3000" inputmode="numeric" id="in-shell-id" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-tube-count">Tube Count (N<sub>t</sub>)</label><input type="number" step="1" min="1" max="5000" inputmode="numeric" id="in-tube-count" oninput="onInputChanged()"></div>
+                <div class="field">
+                  <label for="in-tube-od">Tube OD (mm)</label>
+                  <select id="in-tube-od" onchange="onInputChanged()">
+                    <option value="15.875">15.875 mm (5/8 in)</option>
+                    <option value="19.05">19.05 mm (3/4 in)</option>
+                    <option value="25.4">25.40 mm (1 in)</option>
+                    <option value="31.75">31.75 mm (1-1/4 in)</option>
+                  </select>
+                </div>
+                <div class="field"><label for="in-tube-thk">Tube Wall Thk (mm)</label><input type="number" step="0.05" min="0.5" max="6" inputmode="decimal" id="in-tube-thk" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-tube-len">Tube Length (mm)</label><input type="number" step="100" min="600" max="15000" inputmode="numeric" id="in-tube-len" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-tube-pitch">Tube Pitch (mm)</label><input type="number" step="0.25" min="18" max="60" inputmode="decimal" id="in-tube-pitch" oninput="onInputChanged()"></div>
+                <div class="field">
+                  <label for="in-tube-pattern">Tube Pattern</label>
+                  <select id="in-tube-pattern" onchange="onInputChanged()">
+                    <option value="30-Triangular">30&deg; Triangular</option>
+                    <option value="60-Rotated Tri">60&deg; Rotated Triangular</option>
+                    <option value="90-Square">90&deg; Square</option>
+                    <option value="45-Rotated Sq">45&deg; Rotated Square</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="in-tube-passes">Tube Passes / Shell</label>
+                  <select id="in-tube-passes" onchange="onInputChanged()">
+                    <option value="1">1 Pass</option>
+                    <option value="2">2 Passes</option>
+                    <option value="4">4 Passes</option>
+                    <option value="6">6 Passes</option>
+                  </select>
+                </div>
+                <div class="field"><label for="in-baffle-cut">Baffle Cut (% ID)</label><input type="number" step="1" min="15" max="45" inputmode="numeric" id="in-baffle-cut" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-baffle-spacing">Baffle Spacing c/c (mm)</label><input type="number" step="10" min="50" max="2000" inputmode="numeric" id="in-baffle-spacing" oninput="onInputChanged()"></div>
+                <div class="field">
+                  <label for="in-tube-mat">Tube Material</label>
+                  <select id="in-tube-mat" onchange="onInputChanged()">
+                    <option value="SS 316|14">SS 316 (k = 14 kcal/h&middot;m&middot;&deg;C)</option>
+                    <option value="Carbon Steel SA-179|40">Carbon Steel SA-179 (k = 40)</option>
+                    <option value="Titanium Gr.2|19">Titanium Gr.2 (k = 19)</option>
+                    <option value="Admiralty Brass|95">Admiralty Brass (k = 95)</option>
+                    <option value="Duplex 2205|13">Duplex 2205 (k = 13)</option>
+                  </select>
+                </div>
+                <div class="field"><label for="in-nozzle-s">Shell Nozzle ID (mm)</label><input type="number" step="5" min="25" max="1000" inputmode="numeric" id="in-nozzle-s" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-nozzle-t">Tube Nozzle ID (mm)</label><input type="number" step="5" min="25" max="1000" inputmode="numeric" id="in-nozzle-t" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-s-pdes">Shell Design P (kPa g)</label><input type="number" step="10" min="0" inputmode="decimal" id="in-s-pdes" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-t-pdes">Tube Design P (kPa g)</label><input type="number" step="10" min="0" inputmode="decimal" id="in-t-pdes" oninput="onInputChanged()"></div>
+                <div class="field"><label for="in-ca">Corr. Allow (mm)</label><input type="number" step="0.5" min="0" max="12" inputmode="decimal" id="in-ca" oninput="onInputChanged()"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RESULTS, EQUATIONS, DIAGNOSTICS & CHARTS -->
+        <div class="results-stack" id="section-results">
+          <div class="layer-white" style="padding:0;">
+            <div class="calc-group-title">
+              <span>Thermal &amp; Hydraulic Performance Summary</span>
+              <button type="button" class="btn btn-outline btn-sm no-print" onclick="shareSummaryText()"><i data-lucide="share-2" aria-hidden="true"></i> Share</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Parameter</th><th class="num">Shell Side</th><th class="num">Tube Side</th></tr>
+                </thead>
+                <tbody id="results-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="layer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">Intermediate Equations &amp; UG-27 Proof</strong>
+              <span class="label">Kern / Dittus-Boelter</span>
+            </div>
+            <div class="formula-box" id="formula-trace"></div>
+          </div>
+
+          <div class="layer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:0.9rem;">Diagnostics, Assumptions &amp; Missing Fields</strong>
+              <span class="label" id="diag-count-label">0 Alerts</span>
+            </div>
+            <div id="diagnostics-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="chart-grid">
+            <div class="chart-card">
+              <div class="label">Thermal Resistance Breakdown (%)</div>
+              <div class="chart-wrap"><canvas id="resistanceChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <div class="label">Temperature vs. Heat Exchanged Profile</div>
+              <div class="chart-wrap"><canvas id="tempProfileChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: 2D / 3D EQUIPMENT VISUALIZATION -->
+    <section id="section-visualization" class="module-section is-hidden" aria-label="Interactive 2D and 3D Equipment Visualization">
+      <div class="section-head">
+        <h2><strong>2D / 3D Equipment</strong> Assembly &amp; Section View</h2>
+        <span class="label">Three.js WebGL &middot; Pinch &amp; Orbit</span>
+      </div>
+
+      <div class="viz-grid">
+        <div class="canvas-stage" id="three-stage">
+          <div class="canvas-hud">
+            <span class="hud-badge" id="hud-dims">ID: 600 mm &middot; L: 4880 mm &middot; Nt: 280</span>
+            <span class="hud-badge" id="hud-selected">Selected: Complete Assembly</span>
+          </div>
+          <div class="viz-fallback" id="viz-3d-fallback">
+            <p><strong>WebGL 3D View Unavailable</strong></p>
+            <p>Your device graphics driver does not support WebGL inside WebView. Use the 2D cross-section below.</p>
+          </div>
+        </div>
+
+        <div class="viz-controls">
+          <div>
+            <div class="label" style="margin-bottom:6px;">3D View Controls</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-cutaway" onclick="toggleCutaway()">Shell Cutaway: ON</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetCameraView()">Reset Camera</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAutoSpin()" id="btn-spin">Auto-Orbit: OFF</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="slider-explode">Exploded Assembly Factor (%)</label>
+            <div class="slider-pair">
+              <input type="range" id="slider-explode" min="0" max="100" value="0" oninput="syncExplodeFromSlider(this.value)" style="min-height:28px;border:0;padding:0;background:transparent;">
+              <input type="number" id="input-explode" min="0" max="100" value="0" oninput="syncExplodeFromNumber(this.value)">
+            </div>
+          </div>
+
+          <div>
+            <div class="label" style="margin-bottom:6px;">Component Identification</div>
+            <div class="component-list" id="component-list">
+              <button type="button" class="comp-btn is-active" onclick="selectComponent('all')">Complete Assembly (TEMA Unit)</button>
+              <button type="button" class="comp-btn" onclick="selectComponent('frontHead')">Front Head / Channel (T1 / T2)</button>
+              <button type="button" class="comp-btn" onclick="selectComponent('tubesheet')">Stationary Tubesheet</button>
+              <button type="button" class="comp-btn" onclick="selectComponent('shell')">Shell Cylinder &amp; Nozzles (S1 / S2)</button>
+              <button type="button" class="comp-btn" onclick="selectComponent('baffles')">Segmental Cross Baffles</button>
+              <button type="button" class="comp-btn" onclick="selectComponent('tubes')">Tube Bundle</button>
+              <button type="button" class="comp-btn" onclick="selectComponent('rearHead')">Rear Head / Floating End</button>
+            </div>
+          </div>
+
+          <div class="layer-white" style="padding:12px;">
+            <div class="label" id="comp-spec-title">Assembly Overview</div>
+            <div id="comp-spec-body" style="font-size:0.8rem;margin-top:4px;color:var(--on-surface-variant);">
+              Tap any component to highlight it in 3D and inspect dimensions.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="svg-schematic-wrap">
+        <div class="calc-group-title">
+          <span>2D Longitudinal Cross-Section &amp; Nozzle Schedule</span>
+          <span class="label" id="svg-tema-title">TEMA AES</span>
+        </div>
+        <div class="svg-2d-inner" id="svg-2d-container"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: AUTOMATED 58-LINE TEMA DATASHEET -->
+    <section id="section-datasheet" class="module-section is-hidden" aria-label="Automated TEMA Specification Datasheet">
+      <div class="section-head no-print">
+        <h2><strong>Automated TEMA</strong> Specification Sheet</h2>
+        <span class="label">58-Line Standard Format</span>
+      </div>
+
+      <div class="tema-actions-bar no-print">
+        <div style="font-size:0.8rem;color:var(--on-surface-variant);">Cyan-dashed fields are editable inline. Missing items are marked <em>TBD</em>.</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-navy btn-sm" onclick="printDatasheet()"><i data-lucide="printer" aria-hidden="true"></i> Print / PDF</button>
+          <button type="button" class="btn btn-cyan btn-sm" onclick="exportTemaCsv()"><i data-lucide="table" aria-hidden="true"></i> Export CSV</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="exportTemaHtml()"><i data-lucide="download" aria-hidden="true"></i> Save HTML</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="shareTemaCsv()"><i data-lucide="share-2" aria-hidden="true"></i> Share CSV</button>
+        </div>
+      </div>
+
+      <div class="scroll-hint no-print">
+        <i data-lucide="move-horizontal" aria-hidden="true"></i> Swipe horizontally to view all columns of the 58-line TEMA sheet
+      </div>
+
+      <div class="tema-sheet-wrapper" id="tema-sheet-root">
+        <div class="tema-sheet-header">
+          <div>
+            <h3 class="tema-sheet-title">Heat Exchanger Specification (TEMA Sheet)</h3>
+            <div class="label" id="tema-sheet-subtitle" style="color:#475569;">Synchronized with live engineering calculations &middot; Missing items marked TBD</div>
+          </div>
+          <div class="label" id="tema-sheet-code-badge" style="color:#091e3a;">ASME Code Sec VIII Div 1 &middot; TEMA Class R</div>
+        </div>
+
+        <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
+          <table class="tema-table" id="tema-datasheet-table">
+            <tbody>
+              <tr><td class="tema-line-no">1</td><td style="width:18%;">Company:</td><td colspan="5"><input class="tema-edit" id="ds-company" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">2</td><td>Location:</td><td colspan="5"><input class="tema-edit" id="ds-location" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">3</td><td>Name of Unit:</td><td colspan="5"><input class="tema-edit" id="ds-unitname" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">4</td><td>Manufacturer:</td><td colspan="5"><input class="tema-edit" id="ds-manufacturer" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">5</td><td>Date:</td><td colspan="5"><input class="tema-edit" id="ds-date" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">6</td><td colspan="6" id="ds-line-6" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">7</td><td colspan="6" id="ds-line-7" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">8</td><td colspan="6" class="tema-sec-band">PERFORMANCE OF ONE UNIT</td></tr>
+              <tr>
+                <td class="tema-line-no">9</td>
+                <td class="tema-sub-band">Fluid allocation</td>
+                <td colspan="2" class="tema-sub-band">Shell Side</td>
+                <td colspan="3" class="tema-sub-band">Tube Side</td>
+              </tr>
+              <tr><td class="tema-line-no">10</td><td>Fluid name</td><td colspan="2" id="ds-10-s" class="tema-val"></td><td colspan="3" id="ds-10-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">11</td><td>Fluid quantity, Total (kg/h)</td><td colspan="2" id="ds-11-s" class="tema-val"></td><td colspan="3" id="ds-11-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">12</td><td>Vapor (In/Out) (kg/h)</td><td colspan="2" id="ds-12-s" class="tema-val"></td><td colspan="3" id="ds-12-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">13</td><td>Liquid (kg/h)</td><td colspan="2" id="ds-13-s" class="tema-val"></td><td colspan="3" id="ds-13-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">14</td><td>Noncondensable (kg/h)</td><td colspan="2" id="ds-14-s" class="tema-val"></td><td colspan="3" id="ds-14-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">15</td><td>&mdash;</td><td colspan="2" class="tema-val">&mdash;</td><td colspan="3" class="tema-val">&mdash;</td></tr>
+              <tr><td class="tema-line-no">16</td><td>Temperature (In/Out) (&deg;C)</td><td colspan="2" id="ds-16-s" class="tema-val"></td><td colspan="3" id="ds-16-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">17</td><td>Bubble / Dew point (&deg;C)</td><td colspan="2" id="ds-17-s" class="tema-tbd"></td><td colspan="3" id="ds-17-t" class="tema-tbd"></td></tr>
+              <tr><td class="tema-line-no">18</td><td>Density Vapor/Liquid (kg/m&sup3;)</td><td colspan="2" id="ds-18-s" class="tema-val"></td><td colspan="3" id="ds-18-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">19</td><td>Viscosity (cP)</td><td colspan="2" id="ds-19-s" class="tema-val"></td><td colspan="3" id="ds-19-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">20</td><td>Molecular wt, Vap</td><td colspan="2" id="ds-20-s" class="tema-tbd"></td><td colspan="3" id="ds-20-t" class="tema-tbd"></td></tr>
+              <tr><td class="tema-line-no">21</td><td>Molecular wt, NC</td><td colspan="2" id="ds-21-s" class="tema-tbd"></td><td colspan="3" id="ds-21-t" class="tema-tbd"></td></tr>
+              <tr><td class="tema-line-no">22</td><td>Specific heat (kcal/(kg-C))</td><td colspan="2" id="ds-22-s" class="tema-val"></td><td colspan="3" id="ds-22-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">23</td><td>Thermal conductivity (kcal/(h-m-C))</td><td colspan="2" id="ds-23-s" class="tema-val"></td><td colspan="3" id="ds-23-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">24</td><td>Latent heat (kcal/kg)</td><td colspan="2" id="ds-24-s" class="tema-tbd"></td><td colspan="3" id="ds-24-t" class="tema-tbd"></td></tr>
+              <tr><td class="tema-line-no">25</td><td>Pressure (abs) (kPa)</td><td colspan="2" id="ds-25-s" class="tema-val"></td><td colspan="3" id="ds-25-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">26</td><td>Velocity (Mean/Max) (m/s)</td><td colspan="2" id="ds-26-s" class="tema-val"></td><td colspan="3" id="ds-26-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">27</td><td>Pressure drop, allow./calc. (kPa)</td><td colspan="2" id="ds-27-s" class="tema-val"></td><td colspan="3" id="ds-27-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">28</td><td>Fouling resistance (min) (m&sup2;-h-C/kcal)</td><td colspan="2" id="ds-28-s" class="tema-val"></td><td colspan="3" id="ds-28-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">29</td><td colspan="6" id="ds-29" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">30</td><td colspan="6" id="ds-30" class="tema-val"></td></tr>
+              <tr>
+                <td class="tema-line-no">31</td>
+                <td colspan="4" class="tema-sec-band">CONSTRUCTION OF ONE SHELL</td>
+                <td colspan="2" class="tema-sec-band">Sketch (T1, T2, S1, S2)</td>
+              </tr>
+              <tr>
+                <td class="tema-line-no">32</td>
+                <td class="tema-sub-band">Item</td>
+                <td class="tema-sub-band">Shell Side</td>
+                <td colspan="2" class="tema-sub-band">Tube Side</td>
+                <td colspan="2" rowspan="8" style="width:240px;text-align:center;background:#ffffff;" id="ds-sketch-cell"></td>
+              </tr>
+              <tr><td class="tema-line-no">33</td><td>Design/Vacuum/test pressure:g (kPa)</td><td id="ds-33-s" class="tema-val"></td><td colspan="2" id="ds-33-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">34</td><td>Design temperature / MDMT (&deg;C)</td><td id="ds-34-s" class="tema-val"></td><td colspan="2" id="ds-34-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">35</td><td>Number passes per shell</td><td id="ds-35-s" class="tema-val"></td><td colspan="2" id="ds-35-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">36</td><td>Corrosion allowance (mm)</td><td id="ds-36-s" class="tema-val"></td><td colspan="2" id="ds-36-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">37</td><td>Connections Size/Rating In (mm)</td><td id="ds-37-s" class="tema-val"></td><td colspan="2" id="ds-37-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">38</td><td>Connections Size/Rating Out (mm)</td><td id="ds-38-s" class="tema-val"></td><td colspan="2" id="ds-38-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">39</td><td>Nominal Intermediate (mm)</td><td id="ds-39-s" class="tema-tbd"></td><td colspan="2" id="ds-39-t" class="tema-tbd"></td></tr>
+              <tr><td class="tema-line-no">40</td><td colspan="6" id="ds-40" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">41</td><td colspan="6" id="ds-41" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">42</td><td>Shell ID / OD (mm)</td><td colspan="2" id="ds-42-s" class="tema-val"></td><td>Shell cover</td><td colspan="2" id="ds-42-c" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">43</td><td>Channel or bonnet</td><td colspan="2"><input class="tema-edit" id="ds-channel-mat" oninput="onMetaFieldEdit()"></td><td>Channel cover</td><td colspan="2"><input class="tema-edit" id="ds-chcover-mat" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">44</td><td>Tubesheet-stationary</td><td colspan="2"><input class="tema-edit" id="ds-ts-stat-mat" oninput="onMetaFieldEdit()"></td><td>Tubesheet-floating</td><td colspan="2" id="ds-44-f" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">45</td><td>Floating head cover</td><td colspan="2" id="ds-45-fh" class="tema-val"></td><td>Impingement protection</td><td colspan="2" id="ds-45-imp" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">46</td><td colspan="6" id="ds-46" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">47</td><td colspan="6" id="ds-47" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">48</td><td colspan="6" id="ds-48" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">49</td><td>Bypass seal</td><td colspan="2" id="ds-49-b" class="tema-val"></td><td>Tube-tubesheet joint</td><td colspan="2"><input class="tema-edit" id="ds-joint-type" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">50</td><td>Expansion joint</td><td colspan="2" id="ds-50-e" class="tema-val"></td><td>Type</td><td colspan="2" id="ds-50-t" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">51</td><td colspan="6" id="ds-51" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">52</td><td>Gaskets &mdash; Shell side</td><td colspan="2"><input class="tema-edit" id="ds-gasket-s" oninput="onMetaFieldEdit()"></td><td>Tube side</td><td colspan="2"><input class="tema-edit" id="ds-gasket-t" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">53</td><td>Floating head gasket</td><td colspan="5" id="ds-53" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">54</td><td>Code requirements</td><td colspan="2" id="ds-54-code" class="tema-val"></td><td>TEMA class</td><td colspan="2" id="ds-54-tema" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">55</td><td colspan="6" id="ds-55" class="tema-val"></td></tr>
+              <tr><td class="tema-line-no">56</td><td>Remarks</td><td colspan="5"><input class="tema-edit" id="ds-remarks-1" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">57</td><td></td><td colspan="5"><input class="tema-edit" id="ds-remarks-2" oninput="onMetaFieldEdit()"></td></tr>
+              <tr><td class="tema-line-no">58</td><td></td><td colspan="5" id="ds-58" class="tema-val"></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tema-footer-sign">
+          <span>Prepared by: Kaleem Ahmad (PhD)</span>
+          <span id="ds-sync-timestamp">Synchronized with live engineering engine</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: TEMA STANDARDS REFERENCE -->
+    <section id="section-standards" class="module-section is-hidden" aria-label="TEMA Standards and Nomenclature Reference">
+      <div class="section-head">
+        <h2><strong>TEMA Nomenclature</strong> &amp; Design Standards Reference</h2>
+        <span class="label">Section 1 &middot; RCB Classes &middot; ASME Code</span>
+      </div>
+      <div class="chart-grid">
+        <div class="layer">
+          <strong style="display:block;margin-bottom:8px;font-size:0.98rem;">TEMA Section 1 &mdash; 3-Letter Type Code</strong>
+          <p style="margin:0 0 12px;font-size:0.86rem;color:var(--on-surface-variant);line-height:1.55;">
+            Every shell-and-tube exchanger is identified by three letters: <strong>Front Head</strong> (A, B, C, N, D), <strong>Shell Type</strong> (E, F, G, H, J, K, X), and <strong>Rear Head</strong> (L, M, N, P, S, T, U, W). Fixed tubesheets (L, M, N) cannot be mechanically cleaned on the shell exterior; U-tube (U) and floating heads (S, T, P, W) accommodate differential thermal expansion.
+          </p>
+          <div class="tag tag-cyan" id="ref-active-type">Active Selection: AES</div>
+        </div>
+        <div class="layer">
+          <strong style="display:block;margin-bottom:8px;font-size:0.98rem;">ASME Code vs. TEMA Standard</strong>
+          <p style="margin:0 0 12px;font-size:0.86rem;color:var(--on-surface-variant);line-height:1.55;">
+            <strong>ASME BPVC Section VIII Div. 1</strong> is a mandatory pressure-vessel safety code governing wall thickness, weld efficiency, MDMT, and hydrotest. <strong>TEMA Standards (Classes R, C, B)</strong> supplement ASME with mechanical tolerances, baffle clearances, tube patterns, corrosion allowances, and impingement protection (&rho;V&sup2; limits).
+          </p>
+          <span class="tag tag-warn">Preliminary Tool: Full HTRI/ASPEN &amp; FEA/ASME Code stamping required prior to fabrication.</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="app-credits no-print">
+      <strong>HX Design Pack</strong> &middot; Prepared by <strong>Kaleem Ahmad (PhD)</strong><br>
+      TEMA 10th Edition &middot; ASME BPVC Sec. VIII Div. 1 &middot; Kern Preliminary Rating
+    </div>
+  </main>
+
+  <!-- Mobile Fixed Bottom Navigation Bar (< 720px) -->
+  <nav class="web-bottom-nav no-print" aria-label="Mobile navigation">
+    <button type="button" class="web-bnav-btn is-active" data-web-tab="calculator" onclick="webSelectTab('calculator')">
+      <span class="bnav-pill"><i data-lucide="calculator" aria-hidden="true"></i></span>
+      <span>Calc</span>
+    </button>
+    <button type="button" class="web-bnav-btn" data-web-tab="results" onclick="webSelectTab('results')">
+      <span class="bnav-pill"><i data-lucide="bar-chart-3" aria-hidden="true"></i></span>
+      <span>Results</span>
+    </button>
+    <button type="button" class="web-bnav-btn" data-web-tab="visualization" onclick="webSelectTab('visualization')">
+      <span class="bnav-pill"><i data-lucide="box" aria-hidden="true"></i></span>
+      <span>2D / 3D</span>
+    </button>
+    <button type="button" class="web-bnav-btn" data-web-tab="datasheet" onclick="webSelectTab('datasheet')">
+      <span class="bnav-pill"><i data-lucide="file-spreadsheet" aria-hidden="true"></i></span>
+      <span>TEMA</span>
+    </button>
+    <button type="button" class="web-bnav-btn" data-web-tab="standards" onclick="webSelectTab('standards')">
+      <span class="bnav-pill"><i data-lucide="book-open" aria-hidden="true"></i></span>
+      <span>Ref</span>
+    </button>
+  </nav>
+
+  <div id="web-toast" class="web-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
